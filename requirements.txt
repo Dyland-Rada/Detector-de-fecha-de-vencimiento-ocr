@@ -1,0 +1,28 @@
+# FastAPI y servidor
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+
+# OCR y procesamiento de imágenes
+easyocr==1.7.0
+opencv-python==4.9.0.80
+Pillow==10.2.0
+
+# Base de datos MySQL
+mysql-connector-python==8.3.0
+
+# Procesamiento de fechas
+python-dateutil==2.8.2
+
+# HTTP requests y webhooks
+requests==2.31.0
+
+# Manejo de formularios
+python-multipart==0.0.6
+
+# Dependencias adicionales para OCR
+numpy==1.24.3
+torch==2.1.0
+torchvision==0.16.0
+
+# CORS
+python-dotenv==1.0.0

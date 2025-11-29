@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Vencimientos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            background: transparent;
+            border: none;
+            color: #666;
+            font-size: 1.1em;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .upload-area {
+            border: 3px dashed #ddd;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: #f9f9f9;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #e8f0ff;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
+        #fileInput, #fileInputRegistro {
+            display: none;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-box {
+            display: none;
+            margin-top: 30px;
+            padding: 25px;
+            background: #f9f9f9;
+            border-radius: 15px;
+            border: 1px solid #ddd;
+        }
+
+        .result-box.active {
+            display: block;
+        }
+
+        .result-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .result-item {
+            margin-bottom: 15px;
+        }
+
+        .result-label {
+            font-weight: bold;
+            color: #555;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .status-vigente {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+
+        .status-proximo {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffeaa7;
+        }
+
+        .status-vencido {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+
+        .status-no-encontrada {
+            background: #e2e3e5;
+            color: #383d41;
+            border: 2px solid #d6d8db;
+        }
+
+        .ocr-text {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            max-height: 150px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            color: #333;
+        }
+
+        .error-box {
+            display: none;
+            padding: 15px;
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .error-box.active {
+            display: block;
+        }
+
+        .success-box {
+            display: none;
+            padding: 15px;
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .success-box.active {
+            display: block;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .search-btn {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .search-btn:hover {
+            background: #5568d3;
+        }
+
+        .product-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+            margin-bottom: 15px;
+        }
+
+        .product-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .product-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .product-detail {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .detail-item {
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+
+        .detail-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📦 Sistema de Gestión de Vencimientos</h1>
+            <p>Registra y consulta productos con fechas de vencimiento</p>
+        </div>
+
+        <!-- Pestañas -->
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('registro')">📝 Registrar Producto</button>
+            <button class="tab" onclick="showTab('consulta')">🔍 Consultar por Lote</button>
+        </div>
+
+        <!-- TAB 1: REGISTRO DE PRODUCTO -->
+        <div id="registro" class="tab-content active">
+            <h2 style="margin-bottom: 20px; color: #333;">Registrar Nuevo Producto</h2>
+            
+            <div class="form-group">
+                <label class="form-label">Nombre del Producto</label>
+                <input type="text" id="nombreProducto" class="form-input" placeholder="Ej: Leche Descremada">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Número de Lote</label>
+                <input type="text" id="loteProducto" class="form-input" placeholder="Ej: LOT-2024-001">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Stock (Unidades)</label>
+                <input type="number" id="stockProducto" class="form-input" placeholder="Ej: 50" min="0">
+            </div>
+
+            <div class="upload-area" id="uploadAreaRegistro">
+                <div class="upload-icon">📤</div>
+                <h3>Cargar imagen con fecha de vencimiento</h3>
+                <p>Formatos: JPG, PNG, JPEG</p>
+                <input type="file" id="fileInputRegistro" accept="image/*">
+                <img id="previewRegistro" class="preview-image" style="display: none;">
+            </div>
+
+            <button class="btn" id="registrarBtn" disabled>Registrar Producto</button>
+
+            <div class="loading" id="loadingRegistro">
+                <div class="spinner"></div>
+                <p>Procesando y guardando producto...</p>
+            </div>
+
+            <div class="error-box" id="errorRegistro"></div>
+            <div class="success-box" id="successRegistro"></div>
+
+            <div class="result-box" id="resultRegistro">
+                <div class="result-title">✅ Producto Registrado</div>
+                <div id="resultContentRegistro"></div>
+            </div>
+        </div>
+
+        <!-- TAB 2: CONSULTA POR LOTE -->
+        <div id="consulta" class="tab-content">
+            <h2 style="margin-bottom: 20px; color: #333;">Consultar Producto por Lote</h2>
+            
+            <div class="search-box">
+                <input type="text" id="searchLote" class="search-input" placeholder="Ingresa el número de lote...">
+                <button class="search-btn" onclick="buscarPorLote()">🔍 Buscar</button>
+            </div>
+
+            <div class="loading" id="loadingConsulta">
+                <div class="spinner"></div>
+                <p>Buscando producto...</p>
+            </div>
+
+            <div class="error-box" id="errorConsulta"></div>
+
+            <div class="result-box" id="resultConsulta">
+                <div id="productInfo"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        let selectedFileRegistro = null;
+
+        // ============ FUNCIONES DE PESTAÑAS ============
+        function showTab(tabName) {
+            // Ocultar todos los contenidos
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Desactivar todas las pestañas
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Activar la pestaña seleccionada
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // ============ TAB REGISTRO ============
+        const uploadAreaRegistro = document.getElementById('uploadAreaRegistro');
+        const fileInputRegistro = document.getElementById('fileInputRegistro');
+        const previewRegistro = document.getElementById('previewRegistro');
+        const registrarBtn = document.getElementById('registrarBtn');
+
+        uploadAreaRegistro.addEventListener('click', () => {
+            fileInputRegistro.click();
+        });
+
+        fileInputRegistro.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                selectedFileRegistro = file;
+                showPreview(file, previewRegistro);
+                checkFormComplete();
+                hideMessage('errorRegistro');
+                hideMessage('successRegistro');
+            } else {
+                showError('errorRegistro', 'Por favor selecciona una imagen válida');
+            }
+        });
+
+        // Drag and drop para registro
+        uploadAreaRegistro.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadAreaRegistro.classList.add('dragover');
+        });
+
+        uploadAreaRegistro.addEventListener('dragleave', () => {
+            uploadAreaRegistro.classList.remove('dragover');
+        });
+
+        uploadAreaRegistro.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadAreaRegistro.classList.remove('dragover');
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                selectedFileRegistro = file;
+                fileInputRegistro.files = e.dataTransfer.files;
+                showPreview(file, previewRegistro);
+                checkFormComplete();
+            }
+        });
+
+        // Validar formulario completo
+        document.getElementById('nombreProducto').addEventListener('input', checkFormComplete);
+        document.getElementById('loteProducto').addEventListener('input', checkFormComplete);
+        document.getElementById('stockProducto').addEventListener('input', checkFormComplete);
+
+        function checkFormComplete() {
+            const nombre = document.getElementById('nombreProducto').value.trim();
+            const lote = document.getElementById('loteProducto').value.trim();
+            const stock = document.getElementById('stockProducto').value;
+            
+            registrarBtn.disabled = !(nombre && lote && stock && selectedFileRegistro);
+        }
+
+        // Registrar producto
+        registrarBtn.addEventListener('click', async () => {
+            const nombre = document.getElementById('nombreProducto').value.trim();
+            const lote = document.getElementById('loteProducto').value.trim();
+            const stock = document.getElementById('stockProducto').value;
+
+            if (!nombre || !lote || !stock || !selectedFileRegistro) {
+                showError('errorRegistro', 'Por favor completa todos los campos');
+                return;
+            }
+
+            hideMessage('errorRegistro');
+            hideMessage('successRegistro');
+            document.getElementById('resultRegistro').classList.remove('active');
+            showLoading('loadingRegistro');
+            registrarBtn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('file', selectedFileRegistro);
+                formData.append('nombre', nombre);
+                formData.append('lote', lote);
+                formData.append('stock', parseInt(stock));
+
+                console.log('Enviando datos:', {
+                    nombre,
+                    lote,
+                    stock: parseInt(stock),
+                    file: selectedFileRegistro.name
+                });
+
+                const response = await fetch(`${API_URL}/registrar-producto`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                console.log('Response status:', response.status);
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => null);
+                    console.error('Error response:', errorData);
+                    throw new Error(errorData?.detail || `Error del servidor: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log('Datos recibidos:', data);
+                showResultRegistro(data);
+                showSuccess('successRegistro', '✅ Producto registrado exitosamente');
+                
+                // Limpiar formulario
+                document.getElementById('nombreProducto').value = '';
+                document.getElementById('loteProducto').value = '';
+                document.getElementById('stockProducto').value = '';
+                previewRegistro.style.display = 'none';
+                selectedFileRegistro = null;
+                
+            } catch (error) {
+                console.error('Error completo:', error);
+                showError('errorRegistro', `${error.message}`);
+            } finally {
+                hideLoading('loadingRegistro');
+                checkFormComplete();
+            }
+        });
+
+        function showResultRegistro(data) {
+            const resultado = data.resultado;
+            const contentDiv = document.getElementById('resultContentRegistro');
+            
+            const estado = resultado.estado;
+            let badgeClass = 'status-no-encontrada';
+            
+            if (estado === 'Vigente') badgeClass = 'status-vigente';
+            else if (estado === 'Próximo a vencer') badgeClass = 'status-proximo';
+            else if (estado === 'Vencido') badgeClass = 'status-vencido';
+
+            contentDiv.innerHTML = `
+                <div class="result-item">
+                    <span class="result-label">ID del Producto:</span>
+                    <span class="result-value">#${data.producto_id}</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Fecha de Vencimiento:</span>
+                    <span class="result-value">${resultado.fecha_vencimiento || 'No detectada'}</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Estado:</span>
+                    <div><span class="status-badge ${badgeClass}">${estado}</span></div>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Texto Extraído (OCR):</span>
+                    <div class="ocr-text">${resultado.texto_ocr || 'Sin texto detectado'}</div>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Estado del Webhook:</span>
+                    <div>${data.webhook.success ? '✅ Enviado exitosamente' : '❌ Error al enviar'}</div>
+                </div>
+            `;
+            
+            document.getElementById('resultRegistro').classList.add('active');
+        }
+
+        // ============ TAB CONSULTA ============
+        async function buscarPorLote() {
+            const lote = document.getElementById('searchLote').value.trim();
+            
+            if (!lote) {
+                showError('errorConsulta', 'Por favor ingresa un número de lote');
+                return;
+            }
+
+            hideMessage('errorConsulta');
+            document.getElementById('resultConsulta').classList.remove('active');
+            showLoading('loadingConsulta');
+
+            try {
+                const response = await fetch(`${API_URL}/consultar-lote/${lote}`);
+
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('Lote no encontrado en la base de datos');
+                    }
+                    throw new Error('Error al consultar el producto');
+                }
+
+                const data = await response.json();
+                showProductInfo(data.producto);
+                
+            } catch (error) {
+                showError('errorConsulta', error.message);
+            } finally {
+                hideLoading('loadingConsulta');
+            }
+        }
+
+        function showProductInfo(producto) {
+            const estado = producto.estado;
+            let badgeClass = 'status-no-encontrada';
+            
+            if (estado === 'Vigente') badgeClass = 'status-vigente';
+            else if (estado === 'Próximo a vencer') badgeClass = 'status-proximo';
+            else if (estado === 'Vencido') badgeClass = 'status-vencido';
+
+            const productDiv = document.getElementById('productInfo');
+            productDiv.innerHTML = `
+                <div class="product-card">
+                    <div class="product-header">
+                        <div class="product-name">${producto.nombre}</div>
+                        <span class="status-badge ${badgeClass}">${estado}</span>
+                    </div>
+                    
+                    <div class="product-detail">
+                        <div class="detail-item">
+                            <div class="detail-label">Número de Lote</div>
+                            <div class="detail-value">${producto.lote}</div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-label">Stock</div>
+                            <div class="detail-value">${producto.stock} unidades</div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-label">Fecha de Vencimiento</div>
+                            <div class="detail-value">${producto.fecha_vencimiento || 'No detectada'}</div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-label">Fecha de Registro</div>
+                            <div class="detail-value">${new Date(producto.fecha_registro).toLocaleString('es-ES')}</div>
+                        </div>
+                    </div>
+                    
+                    ${producto.texto_ocr ? `
+                        <div style="margin-top: 20px;">
+                            <div class="result-label">Texto OCR:</div>
+                            <div class="ocr-text">${producto.texto_ocr}</div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            document.getElementById('resultConsulta').classList.add('active');
+        }
+
+        // Buscar al presionar Enter
+        document.getElementById('searchLote').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                buscarPorLote();
+            }
+        });
+
+        // ============ FUNCIONES AUXILIARES ============
+        function showPreview(file, previewElement) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewElement.src = e.target.result;
+                previewElement.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function showLoading(loadingId) {
+            document.getElementById(loadingId).classList.add('active');
+        }
+
+        function hideLoading(loadingId) {
+            document.getElementById(loadingId).classList.remove('active');
+        }
+
+        function showError(errorId, message) {
+            const errorBox = document.getElementById(errorId);
+            // Si el mensaje es muy técnico, simplificarlo
+            if (message.includes('<!DOCTYPE') || message.includes('<html>')) {
+                message = 'Error del servidor. Verifica que la API esté funcionando correctamente.';
+            }
+            errorBox.textContent = '❌ ' + message;
+            errorBox.classList.add('active');
+        }
+
+        function showSuccess(successId, message) {
+            const successBox = document.getElementById(successId);
+            successBox.textContent = message;
+            successBox.classList.add('active');
+        }
+
+        function hideMessage(messageId) {
+            document.getElementById(messageId).classList.remove('active');
+        }
+    </script>
+</body>
+</html>
